@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meine Apps</title>
+<meta name="theme-color" content="#0e1014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apps">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0e1014;
+    --card: #181b22;
+    --card-hi: #20242d;
+    --text: #eef0f4;
+    --muted: #8b92a1;
+    --accent: #f5b83d;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 32px);
+    -webkit-tap-highlight-color: transparent;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
+  .greet { color: var(--muted); font-size: 15px; margin: 0 0 4px; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: -0.02em; font-weight: 750; }
+  h1 span { color: var(--accent); }
+  .refresh {
+    border: 0; background: var(--card); color: var(--muted);
+    width: 42px; height: 42px; border-radius: 14px; font-size: 19px; cursor: pointer; flex-shrink: 0;
+  }
+  .refresh:active { transform: scale(.94); }
+  .refresh.spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .app {
+    display: flex; flex-direction: column; gap: 14px;
+    background: var(--card); border-radius: var(--radius);
+    padding: 16px; text-decoration: none; color: inherit;
+    transition: transform .15s ease, background .15s ease;
+    min-height: 150px;
+  }
+  .app:hover { background: var(--card-hi); }
+  .app:active { transform: scale(.96); }
+  .icon {
+    width: 58px; height: 58px; border-radius: 16px; overflow: hidden;
+    display: grid; place-items: center; font-size: 26px; font-weight: 750; color: #fff;
+    flex-shrink: 0;
+  }
+  .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .name { font-weight: 650; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+  .desc { color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { margin-top: auto; color: var(--muted); font-size: 12px; }
+
+  .skeleton { background: var(--card); border-radius: var(--radius); min-height: 150px; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+
+  .note { color: var(--muted); font-size: 14px; text-align: center; margin-top: 28px; line-height: 1.5; }
+  .note a { color: var(--accent); }
+
+  @media (max-width: 380px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .app { padding: 14px; min-height: 140px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="greet" id="greet">Hallo P</p>
+      <h1>Meine <span>Apps</span></h1>
+    </div>
+    <button class="refresh" id="refresh" aria-label="Aktualisieren" title="Aktualisieren">↻</button>
+  </header>
+
+  <div class="grid" id="grid" aria-live="polite"></div>
+  <p class="note" id="note" hidden></p>
+</main>
+
+<script>
+/* ===================== Einstellungen ===================== */
+const GITHUB_USER = 'paulflacko';
+
+// Repos, die nicht als App angezeigt werden sollen (Name des Repos):
+const HIDDEN = ['paulflacko.github.io'];
+
+// Eigene Anzeigenamen, falls der Titel der Seite nicht passt (Repo-Name: 'Anzeigename'):
+const RENAME = {
+  // 'Hantelwoche-v1': 'Hantelwoche',
+};
+
+// Zusätzliche Apps, die nicht auf GitHub Pages liegen:
+const EXTRA = [
+  // { name: 'Beispiel', url: 'https://example.com', desc: 'Kurze Beschreibung', icon: '' },
+];
+/* ========================================================= */
+
+const CACHE_KEY = 'apps-cache-v1';
+const PAGES_ORIGIN = `https://${GITHUB_USER.toLowerCase()}.github.io`;
+const grid = document.getElementById('grid');
+const note = document.getElementById('note');
+const refreshBtn = document.getElementById('refresh');
+
+// Begrüßung nach Tageszeit
+(() => {
+  const h = new Date().getHours();
+  const g = h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht';
+  document.getElementById('greet').textContent = `${g}, P`;
+})();
+
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { return null; } },
+  set(v) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(v)); } catch {} },
+};
+
+const COLORS = ['#e8684a', '#4a9de8', '#3fb68b', '#a77be8', '#e8b04a', '#e85a8f', '#4ac0c8', '#7c8ae8'];
+function colorFor(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
+
+function prettify(repoName) {
+  return repoName.replace(/[-_]+/g, ' ').replace(/\s+v\d+$/i, '').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function timeAgo(iso) {
+  if (!iso) return '';
+  const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  if (days <= 0) return 'heute aktualisiert';
+  if (days === 1) return 'gestern aktualisiert';
+  if (days < 30) return `vor ${days} Tagen aktualisiert`;
+  const m = Math.floor(days / 30);
+  return m < 12 ? `vor ${m} Monat${m > 1 ? 'en' : ''} aktualisiert` : `vor über einem Jahr aktualisiert`;
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function render(apps) {
+  grid.innerHTML = '';
+  for (const a of apps) {
+    const el = document.createElement('a');
+    el.className = 'app';
+    el.href = a.url;
+    const letter = esc((a.name || '?').trim().charAt(0).toUpperCase());
+    el.innerHTML = `
+      <div class="icon" style="background:${colorFor(a.name)}">${letter}</div>
+      <div>
+        <div class="name">${esc(a.name)}</div>
+        ${a.desc ? `<div class="desc">${esc(a.desc)}</div>` : ''}
+      </div>
+      ${a.updated ? `<div class="meta">${timeAgo(a.updated)}</div>` : ''}`;
+    if (a.icon) {
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => { const box = el.querySelector('.icon'); box.textContent = ''; box.style.background = '#fff'; box.appendChild(img); };
+      img.src = a.icon;
+    }
+    grid.appendChild(el);
+  }
+}
+
+function showSkeleton(n = 4) {
+  grid.innerHTML = Array.from({ length: n }, () => '<div class="skeleton"></div>').join('');
+}
+
+// Liest Titel und Icon direkt aus der jeweiligen App (gleiche Domain, daher erlaubt)
+async function inspectApp(url) {
+  const info = {};
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (!res.ok) return info;
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const title = doc.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || doc.title;
+    if (title) info.title = title.trim();
+    const desc = doc.querySelector('meta[name="description"]')?.content;
+    if (desc) info.desc = desc.trim();
+
+    const touch = doc.querySelector('link[rel~="apple-touch-icon"]')?.getAttribute('href');
+    if (touch) info.icon = new URL(touch, url).href;
+
+    const manifestHref = doc.querySelector('link[rel="manifest"]')?.getAttribute('href');
+    if (manifestHref) {
+      try {
+        const mUrl = new URL(manifestHref, url).href;
+        const m = await (await fetch(mUrl)).json();
+        if (m.short_name || m.name) info.title = m.short_name || m.name;
+        if (!info.desc && m.description) info.desc = m.description;
+        if (!info.icon && Array.isArray(m.icons) && m.icons.length) {
+          const size = i => Math.max(...String(i.sizes || '0').split(/\s+/).map(s => parseInt(s) || (s === 'any' ? 1000 : 0)));
+          const best = [...m.icons].sort((a, b) => size(b) - size(a))[0];
+          info.icon = new URL(best.src, mUrl).href;
+        }
+      } catch {}
+    }
+    if (!info.icon) {
+      const fav = doc.querySelector('link[rel~="icon"]')?.getAttribute('href');
+      if (fav) info.icon = new URL(fav, url).href;
+    }
+  } catch {}
+  return info;
+}
+
+async function load() {
+  refreshBtn.classList.add('spin');
+  note.hidden = true;
+  try {
+    const res = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=pushed`);
+    if (!res.ok) throw new Error(res.status === 403 ? 'limit' : 'http');
+    const repos = await res.json();
+    const pages = repos.filter(r => r.has_pages && !r.fork && !r.archived && !HIDDEN.includes(r.name));
+
+    const apps = await Promise.all(pages.map(async r => {
+      const url = `${PAGES_ORIGIN}/${r.name}/`;
+      const info = await inspectApp(url);
+      return {
+        name: RENAME[r.name] || info.title || prettify(r.name),
+        desc: r.description || info.desc || '',
+        url,
+        icon: info.icon || '',
+        updated: r.pushed_at,
+      };
+    }));
+
+    const all = [...apps, ...EXTRA];
+    store.set({ at: Date.now(), apps: all });
+    render(all);
+    if (!all.length) showNote('Noch keine Apps gefunden. Sobald ein Repo GitHub Pages aktiviert hat, taucht es hier auf.');
+  } catch (e) {
+    const cached = store.get();
+    if (cached?.apps?.length) {
+      render(cached.apps);
+      showNote(e.message === 'limit'
+        ? 'GitHub-Abfragelimit erreicht – zeige gespeicherte Liste. In einer Stunde geht es wieder.'
+        : 'Offline – zeige gespeicherte Liste.');
+    } else {
+      grid.innerHTML = '';
+      showNote('Die App-Liste konnte nicht geladen werden. Prüfe die Internetverbindung und tippe auf ↻.');
+    }
+  } finally {
+    refreshBtn.classList.remove('spin');
+  }
+}
+
+function showNote(text) { note.textContent = text; note.hidden = false; }
+
+refreshBtn.addEventListener('click', load);
+
+// Sofort die gespeicherte Liste zeigen, dann im Hintergrund aktualisieren
+const cached = store.get();
+if (cached?.apps?.length) render(cached.apps); else showSkeleton();
+load();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
