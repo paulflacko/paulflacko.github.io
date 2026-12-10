@@ -68,6 +68,10 @@
   .skeleton { background: var(--card); border-radius: var(--radius); min-height: 150px; animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .5; } }
 
+  h2.section { font-size: 15px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 34px 0 12px; }
+  .badge { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid #2c313c; border-radius: 6px; padding: 1px 6px; margin-top: 6px; }
+  .search { width: 100%; margin: 0 0 18px; padding: 13px 16px; border-radius: 14px; border: 1px solid #262a33; background: var(--card); color: var(--text); font-size: 16px; }
+  .search:focus { outline: 2px solid var(--accent); outline-offset: 0; }
   .note { color: var(--muted); font-size: 14px; text-align: center; margin-top: 28px; line-height: 1.5; }
   .note a { color: var(--accent); }
 
@@ -87,8 +91,13 @@
     <button class="refresh" id="refresh" aria-label="Aktualisieren" title="Aktualisieren">↻</button>
   </header>
 
+  <input class="search" id="search" type="search" placeholder="Suchen: z. B. PDF, QR, Diagramm …" aria-label="Apps und Werkzeuge durchsuchen">
   <div class="grid" id="grid" aria-live="polite"></div>
   <p class="note" id="note" hidden></p>
+
+  <h2 class="section" id="ext-title">Open-Source-Werkzeuge</h2>
+  <div class="grid" id="ext"></div>
+  <p class="note">Fremde Open-Source-Projekte, die ebenfalls im Browser laufen. Lizenz jeweils auf der Karte – Details in der <a href="https://github.com/paulflacko/paulflacko.github.io#open-source-werkzeuge">README</a>.</p>
 </main>
 
 <script>
@@ -103,9 +112,21 @@ const RENAME = {
   // 'Hantelwoche-v1': 'Hantelwoche',
 };
 
-// Zusätzliche Apps, die nicht auf GitHub Pages liegen:
+// Zusätzliche eigene Apps, die nicht auf GitHub Pages liegen:
 const EXTRA = [
   // { name: 'Beispiel', url: 'https://example.com', desc: 'Kurze Beschreibung', icon: '' },
+];
+
+// Empfohlene fremde Open-Source-Werkzeuge (laufen im Browser, Dateien bleiben lokal):
+const EXTERNAL = [
+  { name: 'draw.io', url: 'https://app.diagrams.net/', desc: 'Diagramme, Schaltpläne, Flussdiagramme – mit Elektro-Symbolbibliothek', license: 'Apache-2.0' },
+  { name: 'Falstad Circuit', url: 'https://www.falstad.com/circuit/', desc: 'Schaltungen simulieren und Ströme live sehen', license: 'GPL-2.0' },
+  { name: 'Excalidraw', url: 'https://excalidraw.com/', desc: 'Handskizzen-Whiteboard für schnelle Zeichnungen', license: 'MIT' },
+  { name: 'CyberChef', url: 'https://gchq.github.io/CyberChef/', desc: 'Kodieren, Dekodieren, Hashen, Daten analysieren', license: 'Apache-2.0' },
+  { name: 'OmniTools', url: 'https://omnitools.app/', desc: '100+ Werkzeuge für Bilder, PDF, Video, Text, CSV, JSON', license: 'MIT' },
+  { name: 'BentoPDF', url: 'https://bentopdf.com/', desc: 'Umfangreicher PDF-Werkzeugkasten (50+ Werkzeuge)', license: 'AGPL-3.0' },
+  { name: 'IT-Tools', url: 'https://it-tools.tech/', desc: 'Entwickler-Helfer: Netzwerk, Kodierung, Generatoren', license: 'GPL-3.0' },
+  { name: 'Squoosh', url: 'https://squoosh.app/', desc: 'Bilder verlustarm komprimieren mit Vorher/Nachher-Vergleich', license: 'Apache-2.0' },
 ];
 /* ========================================================= */
 
@@ -146,9 +167,17 @@ function timeAgo(iso) {
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-function render(apps) {
-  grid.innerHTML = '';
-  for (const a of apps) {
+let ownApps = [];
+
+function matches(a, q) {
+  return !q || `${a.name} ${a.desc || ''} ${a.license || ''}`.toLowerCase().includes(q);
+}
+
+function render(apps, target = grid) {
+  if (target === grid) ownApps = apps;
+  const q = (document.getElementById('search')?.value || '').trim().toLowerCase();
+  target.innerHTML = '';
+  for (const a of apps.filter(x => matches(x, q))) {
     const el = document.createElement('a');
     el.className = 'app';
     el.href = a.url;
@@ -158,6 +187,7 @@ function render(apps) {
       <div>
         <div class="name">${esc(a.name)}</div>
         ${a.desc ? `<div class="desc">${esc(a.desc)}</div>` : ''}
+        ${a.license ? `<div class="badge">extern · ${esc(a.license)}</div>` : ''}
       </div>
       ${a.updated ? `<div class="meta">${timeAgo(a.updated)}</div>` : ''}`;
     if (a.icon) {
@@ -166,9 +196,19 @@ function render(apps) {
       img.onload = () => { const box = el.querySelector('.icon'); box.textContent = ''; box.style.background = '#fff'; box.appendChild(img); };
       img.src = a.icon;
     }
-    grid.appendChild(el);
+    if (a.license) { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+    target.appendChild(el);
   }
 }
+
+function renderExternal() {
+  render(EXTERNAL, document.getElementById('ext'));
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  document.getElementById('ext-title').hidden = !EXTERNAL.some(a => matches(a, q));
+}
+
+document.getElementById('search').addEventListener('input', () => { render(ownApps); renderExternal(); });
+renderExternal();
 
 function showSkeleton(n = 4) {
   grid.innerHTML = Array.from({ length: n }, () => '<div class="skeleton"></div>').join('');
