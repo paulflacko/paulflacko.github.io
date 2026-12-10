@@ -19,15 +19,20 @@ Oben im `<script>` von `index.html`:
 
 ## Open-Source-Werkzeuge
 
-| Werkzeug | Wofür | Lizenz | Quellcode | Selbst hosten / anpassen |
-|---|---|---|---|---|
-| draw.io | Diagramme, Schaltpläne | Apache-2.0 | [jgraph/drawio](https://github.com/jgraph/drawio) | Fork + GitHub Pages möglich |
-| Falstad Circuit | Schaltungssimulation | GPL-2.0 | [sharpie7/circuitjs1](https://github.com/sharpie7/circuitjs1) | statisch hostbar |
-| Excalidraw | Skizzen-Whiteboard | MIT | [excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) | frei anpassbar |
-| CyberChef | Daten kodieren/analysieren | Apache-2.0 | [gchq/CyberChef](https://github.com/gchq/CyberChef) | läuft selbst auf GitHub Pages |
-| OmniTools | 100+ Alltagswerkzeuge | MIT | [iib0011/omni-tools](https://github.com/iib0011/omni-tools) | frei anpassbar (React) |
-| BentoPDF | PDF-Werkzeugkasten | AGPL-3.0 | [alam00000/bentopdf](https://github.com/alam00000/bentopdf) | Änderungen müssen öffentlich bleiben |
-| IT-Tools | Entwickler-Helfer | GPL-3.0 | [CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) | Änderungen müssen unter GPL bleiben |
-| Squoosh | Bildkompression | Apache-2.0 | [GoogleChromeLabs/squoosh](https://github.com/GoogleChromeLabs/squoosh) | frei anpassbar |
+Acht Open-Source-Projekte laufen als **eigene Kopie** unter `https://paulflacko.github.io/werkzeuge/<name>/`.
+Sie werden von [`.github/workflows/pages.yml`](.github/workflows/pages.yml) in einer festen Version aus dem Original-Quellcode gebaut ([`werkzeuge/build.sh`](werkzeuge/build.sh)) und zusammen mit der Startseite veröffentlicht. Jeder Ordner enthält `LIZENZ.txt` und `QUELLE.txt` (Original-Repo + genaue Version).
 
-**Lizenzen kurz:** MIT und Apache-2.0 erlauben Forken und Verändern fast ohne Auflagen (Lizenz- und Urheberhinweis beibehalten). Bei GPL/AGPL muss ein veröffentlichter, veränderter Fork ebenfalls unter derselben Lizenz mit Quellcode bereitgestellt werden – bei öffentlichen GitHub-Repos ist das automatisch erfüllt.
+| Werkzeug | Adresse | Wofür | Lizenz | Original | Anpassung beim Bauen |
+|---|---|---|---|---|---|
+| draw.io | `/werkzeuge/drawio/` | Diagramme, Schaltpläne | Apache-2.0 | [jgraph/drawio](https://github.com/jgraph/drawio) | keine (nur Web-App-Ordner) |
+| Falstad | `/werkzeuge/falstad/circuitjs.html` | Schaltungssimulation | GPL-2.0 | [pfalstad/circuitjs1](https://github.com/pfalstad/circuitjs1) | keine |
+| Excalidraw | `/werkzeuge/excalidraw/` | Skizzen-Whiteboard | MIT | [excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) | Unterordner-Pfad, ohne Sentry/Tracking |
+| CyberChef | `/werkzeuge/cyberchef/` | Daten kodieren/analysieren | Apache-2.0 | [gchq/CyberChef](https://github.com/gchq/CyberChef) | keine (offizieller Build) |
+| OmniTools | `/werkzeuge/omnitools/` | 100+ Alltagswerkzeuge | MIT | [iib0011/omni-tools](https://github.com/iib0011/omni-tools) | Hash-Router, Übersetzungen im Unterordner |
+| BentoPDF | `/werkzeuge/bentopdf/` | PDF-Werkzeugkasten | AGPL-3.0 | [alam00000/bentopdf](https://github.com/alam00000/bentopdf) | Unterordner über `BASE_URL` (offiziell unterstützt) |
+| IT-Tools | `/werkzeuge/it-tools/` | Netzwerk, Zahlensysteme, Generatoren | GPL-3.0 | [CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) | Hash-Router |
+| Squoosh | `/werkzeuge/squoosh/` | Bildkompression | Apache-2.0 | [GoogleChromeLabs/squoosh](https://github.com/GoogleChromeLabs/squoosh) | absolute Pfade auf Unterordner umgeschrieben |
+
+**Aktualisieren:** In [`werkzeuge/versionen.env`](werkzeuge/versionen.env) den Commit eines Werkzeugs ändern und committen. Der Workflow baut dann nur dieses Werkzeug neu, die anderen kommen aus dem Cache.
+
+**Lizenzen kurz:** MIT und Apache-2.0 erlauben Kopieren und Verändern fast ohne Auflagen (Lizenz- und Urheberhinweis beibehalten). GPL/AGPL verlangen, dass der Quelltext der veröffentlichten Version verfügbar ist – das erfüllen der Link in `QUELLE.txt` und das öffentliche `build.sh` mit allen Anpassungen.
