@@ -97,7 +97,7 @@
 
   <h2 class="section" id="ext-title">Open-Source-Werkzeuge</h2>
   <div class="grid" id="ext"></div>
-  <p class="note">Fremde Open-Source-Projekte, die ebenfalls im Browser laufen. Lizenz jeweils auf der Karte – Details in der <a href="https://github.com/paulflacko/paulflacko.github.io#open-source-werkzeuge">README</a>.</p>
+  <p class="note">Open-Source-Projekte anderer Entwickler, als eigene Kopie hier gehostet (paulflacko.github.io/werkzeuge/…). Alles läuft im Browser. Lizenz auf der Karte, Herkunft und Version in <code>QUELLE.txt</code> im jeweiligen Ordner – Details in der <a href="https://github.com/paulflacko/paulflacko.github.io#open-source-werkzeuge">README</a>.</p>
 </main>
 
 <script>
@@ -119,14 +119,15 @@ const EXTRA = [
 
 // Empfohlene fremde Open-Source-Werkzeuge (laufen im Browser, Dateien bleiben lokal):
 const EXTERNAL = [
-  { name: 'draw.io', url: 'https://app.diagrams.net/', desc: 'Diagramme, Schaltpläne, Flussdiagramme – mit Elektro-Symbolbibliothek', license: 'Apache-2.0' },
-  { name: 'Falstad Circuit', url: 'https://www.falstad.com/circuit/', desc: 'Schaltungen simulieren und Ströme live sehen', license: 'GPL-2.0' },
-  { name: 'Excalidraw', url: 'https://excalidraw.com/', desc: 'Handskizzen-Whiteboard für schnelle Zeichnungen', license: 'MIT' },
-  { name: 'CyberChef', url: 'https://gchq.github.io/CyberChef/', desc: 'Kodieren, Dekodieren, Hashen, Daten analysieren', license: 'Apache-2.0' },
-  { name: 'OmniTools', url: 'https://omnitools.app/', desc: '100+ Werkzeuge für Bilder, PDF, Video, Text, CSV, JSON', license: 'MIT' },
-  { name: 'BentoPDF', url: 'https://bentopdf.com/', desc: 'Umfangreicher PDF-Werkzeugkasten (50+ Werkzeuge)', license: 'AGPL-3.0' },
-  { name: 'IT-Tools', url: 'https://it-tools.tech/', desc: 'Entwickler-Helfer: Netzwerk, Kodierung, Generatoren', license: 'GPL-3.0' },
-  { name: 'Squoosh', url: 'https://squoosh.app/', desc: 'Bilder verlustarm komprimieren mit Vorher/Nachher-Vergleich', license: 'Apache-2.0' },
+  // Selbst gehostete Kopien unter /werkzeuge/ – gebaut von .github/workflows/pages.yml (Versionen: werkzeuge/versionen.env)
+  { name: 'draw.io', url: 'werkzeuge/drawio/?lang=de', icon: 'werkzeuge/drawio/favicon.ico', desc: 'Diagramme, Schaltpläne, Flussdiagramme – mit Elektro-Symbolbibliothek', license: 'Apache-2.0', src: 'https://github.com/jgraph/drawio' },
+  { name: 'Falstad-Simulator', url: 'werkzeuge/falstad/circuitjs.html', desc: 'Schaltungen simulieren und Ströme live sehen', license: 'GPL-2.0', src: 'https://github.com/pfalstad/circuitjs1' },
+  { name: 'Excalidraw', url: 'werkzeuge/excalidraw/', icon: 'werkzeuge/excalidraw/favicon-32x32.png', desc: 'Handskizzen-Whiteboard für schnelle Zeichnungen', license: 'MIT', src: 'https://github.com/excalidraw/excalidraw' },
+  { name: 'CyberChef', url: 'werkzeuge/cyberchef/', desc: 'Kodieren, Dekodieren, Hashen, Daten analysieren', license: 'Apache-2.0', src: 'https://github.com/gchq/CyberChef' },
+  { name: 'OmniTools', url: 'werkzeuge/omnitools/', icon: 'werkzeuge/omnitools/favicon.svg', desc: '100+ Werkzeuge für Bilder, PDF, Video, Text, CSV, JSON', license: 'MIT', src: 'https://github.com/iib0011/omni-tools' },
+  { name: 'BentoPDF', url: 'werkzeuge/bentopdf/', icon: 'werkzeuge/bentopdf/images/favicon.svg', desc: 'Umfangreicher PDF-Werkzeugkasten (50+ Werkzeuge)', license: 'AGPL-3.0', src: 'https://github.com/alam00000/bentopdf' },
+  { name: 'IT-Tools', url: 'werkzeuge/it-tools/', icon: 'werkzeuge/it-tools/apple-touch-icon.png', desc: 'Netzwerk/Subnetz, Zahlensysteme, Kodierung, Generatoren', license: 'GPL-3.0', src: 'https://github.com/CorentinTh/it-tools' },
+  { name: 'Squoosh', url: 'werkzeuge/squoosh/', icon: 'werkzeuge/squoosh/c/icon-large-maskable-c2078ced.png', desc: 'Bilder verlustarm komprimieren mit Vorher/Nachher-Vergleich', license: 'Apache-2.0', src: 'https://github.com/GoogleChromeLabs/squoosh' },
 ];
 /* ========================================================= */
 
@@ -187,7 +188,7 @@ function render(apps, target = grid) {
       <div>
         <div class="name">${esc(a.name)}</div>
         ${a.desc ? `<div class="desc">${esc(a.desc)}</div>` : ''}
-        ${a.license ? `<div class="badge">extern · ${esc(a.license)}</div>` : ''}
+        ${a.license ? `<div class="badge">Open Source · ${esc(a.license)}</div>` : ''}
       </div>
       ${a.updated ? `<div class="meta">${timeAgo(a.updated)}</div>` : ''}`;
     if (a.icon) {
@@ -196,7 +197,6 @@ function render(apps, target = grid) {
       img.onload = () => { const box = el.querySelector('.icon'); box.textContent = ''; box.style.background = '#fff'; box.appendChild(img); };
       img.src = a.icon;
     }
-    if (a.license) { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
     target.appendChild(el);
   }
 }

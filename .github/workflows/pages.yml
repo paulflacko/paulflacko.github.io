@@ -1,0 +1,89 @@
+name: Seite & Werkzeuge veröffentlichen
+
+# Baut die Startseite plus die Open-Source-Werkzeuge (werkzeuge/versionen.env)
+# und veröffentlicht alles unter https://paulflacko.github.io/
+# Jedes Werkzeug wird nur neu gebaut, wenn sich seine Version oder build.sh ändert (Cache).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  werkzeuge:
+    name: Werkzeug ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [drawio, falstad, excalidraw, cyberchef, omnitools, bentopdf, it-tools, squoosh]
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: echo "sha=$(grep '^${{ matrix.tool }}|' werkzeuge/versionen.env | cut -d'|' -f4)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: out
+          key: werkzeug-${{ matrix.tool }}-${{ steps.key.outputs.sha }}-${{ hashFiles('werkzeuge/build.sh') }}
+      - uses: actions/setup-node@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+      - name: Bauen
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: werkzeuge/build.sh ${{ matrix.tool }} out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: werkzeug-${{ matrix.tool }}
+          path: out
+          retention-days: 1
+          include-hidden-files: true
+
+  seite:
+    name: Seite zusammenbauen
+    needs: werkzeuge
+    # Auch veröffentlichen, wenn ein einzelnes Werkzeug nicht gebaut werden konnte
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: werkzeug-*
+          path: artefakte
+      - name: Zusammenstellen
+        run: |
+          mkdir -p _site/werkzeuge
+          cp index.html sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          touch _site/.nojekyll
+          for d in artefakte/werkzeug-*; do
+            [ -d "$d" ] || continue
+            cp -r "$d" "_site/werkzeuge/${d#artefakte/werkzeug-}"
+          done
+          ls _site/werkzeuge
+          du -sh _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  veroeffentlichen:
+    needs: seite
+    if: ${{ !cancelled() && needs.seite.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
