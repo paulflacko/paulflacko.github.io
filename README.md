@@ -19,7 +19,7 @@ Oben im `<script>` von `index.html`:
 
 ## Open-Source-Werkzeuge
 
-Acht Open-Source-Projekte laufen als **eigene Kopie** unter `https://paulflacko.github.io/werkzeuge/<name>/`.
+Achtzehn Open-Source-Projekte laufen als **eigene Kopie** unter `https://paulflacko.github.io/werkzeuge/<name>/`.
 Sie werden von [`.github/workflows/pages.yml`](.github/workflows/pages.yml) in einer festen Version aus dem Original-Quellcode gebaut ([`werkzeuge/build.sh`](werkzeuge/build.sh)) und zusammen mit der Startseite veröffentlicht. Jeder Ordner enthält `LIZENZ.txt` und `QUELLE.txt` (Original-Repo + genaue Version).
 
 | Werkzeug | Adresse | Wofür | Lizenz | Original | Anpassung beim Bauen |
@@ -32,6 +32,16 @@ Sie werden von [`.github/workflows/pages.yml`](.github/workflows/pages.yml) in e
 | BentoPDF | `/werkzeuge/bentopdf/` | PDF-Werkzeugkasten | AGPL-3.0 | [alam00000/bentopdf](https://github.com/alam00000/bentopdf) | Unterordner über `BASE_URL` (offiziell unterstützt) |
 | IT-Tools | `/werkzeuge/it-tools/` | Netzwerk, Zahlensysteme, Generatoren | GPL-3.0 | [CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) | Hash-Router |
 | Squoosh | `/werkzeuge/squoosh/` | Bildkompression | Apache-2.0 | [GoogleChromeLabs/squoosh](https://github.com/GoogleChromeLabs/squoosh) | absolute Pfade auf Unterordner umgeschrieben |
+| OpenSCAD | `/werkzeuge/openscad/` | 3D-Modelle per Code (STL für 3D-Druck) | GPL-2.0 | [openscad/openscad-playground](https://github.com/openscad/openscad-playground) | Basis-Adresse über `homepage` |
+| KiCanvas | `/werkzeuge/kicanvas/` | KiCad-Schaltpläne/Platinen ansehen | MIT | [theacodes/kicanvas](https://github.com/theacodes/kicanvas) | eigene Startseite mit dem Viewer |
+| WaveDrom | `/werkzeuge/wavedrom/editor.html` | Zeitablauf-/Signaldiagramme | MIT | [wavedrom/wavedrom.github.io](https://github.com/wavedrom/wavedrom.github.io) | keine |
+| Mermaid | `/werkzeuge/mermaid/` | Diagramme aus Text | MIT | [mermaid-js/mermaid-live-editor](https://github.com/mermaid-js/mermaid-live-editor) | Unterordner über `MERMAID_BASE_PATH`, ohne Statistik |
+| miniPaint | `/werkzeuge/minipaint/` | Bildbearbeitung | MIT | [viliusle/miniPaint](https://github.com/viliusle/miniPaint) | keine (offizieller Build) |
+| AudioMass | `/werkzeuge/audiomass/` | Audio-Editor | MIT | [pkalogiros/AudioMass](https://github.com/pkalogiros/AudioMass) | keine |
+| Serielles Terminal | `/werkzeuge/serial/` | USB/RS232 über Web Serial | Apache-2.0 | [GoogleChromeLabs/serial-terminal](https://github.com/GoogleChromeLabs/serial-terminal) | keine |
+| ESP-Flasher | `/werkzeuge/esptool/` | ESP32/ESP8266 flashen | MIT | [adafruit/Adafruit_WebSerial_ESPTool](https://github.com/adafruit/Adafruit_WebSerial_ESPTool) | keine |
+| hat.sh | `/werkzeuge/hat-sh/` | Dateien verschlüsseln | MIT | [sh-dv/hat.sh](https://github.com/sh-dv/hat.sh) | Unterordner-Pfade, Download-Adresse des Service Workers |
+| Numbat | `/werkzeuge/numbat/` | Rechner mit physikalischen Einheiten | MIT/Apache-2.0 | [sharkdp/numbat](https://github.com/sharkdp/numbat) | keine (WebAssembly-Build) |
 
 **Aktualisieren:** In [`werkzeuge/versionen.env`](werkzeuge/versionen.env) den Commit eines Werkzeugs ändern und committen. Der Workflow baut dann nur dieses Werkzeug neu, die anderen kommen aus dem Cache.
 

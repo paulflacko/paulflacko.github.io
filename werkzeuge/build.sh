@@ -82,6 +82,97 @@ case "$slug" in
     cp -r "$src/excalidraw-app/build/." "$out/"
     cp "$src/LICENSE" "$out/LIZENZ.txt"
     ;;
+  openscad)
+    clone
+    # Basis-Adresse für den Unterordner setzen ("homepage" steuert die Pfade)
+    (cd "$src" && node -e "const f='package.json',p=require('./'+f);p.homepage='https://paulflacko.github.io$base';require('fs').writeFileSync(f,JSON.stringify(p,null,2))" \
+      && npm ci --no-audit --no-fund && npm run build:all)
+    cp -r "$src/dist/." "$out/"
+    cp "$src/LICENSE.md" "$out/LIZENZ.txt"
+    ;;
+  kicanvas)
+    clone
+    (cd "$src" && npm ci --no-audit --no-fund && node scripts/build.js)
+    mkdir -p "$out/images"
+    cp "$src/build/kicanvas.js" "$out/"
+    cp "$src/docs/docs/images/"* "$out/images/"
+    cp "$src/debug/style.css" "$out/style.css" 2>/dev/null || true
+    cat > "$out/index.html" <<'HTML'
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiCanvas – KiCad-Dateien ansehen</title>
+<link rel="icon" href="images/kicanvas.png">
+<style>html,body{margin:0;height:100%;background:#1e1e2e}kc-kicanvas-shell{display:block;height:100vh}</style>
+</head>
+<body>
+<kc-kicanvas-shell></kc-kicanvas-shell>
+<script type="module" src="kicanvas.js"></script>
+</body>
+</html>
+HTML
+    cp "$src/LICENSE.md" "$out/LIZENZ.txt"
+    ;;
+  wavedrom)
+    clone
+    cp -r "$src/." "$out/"
+    rm -rf "$out/.git" "$out/.github" "$out/CNAME" "$out/test" "$out/bin" "$out/node_modules"
+    cp "$src/LICENSE" "$out/LIZENZ.txt"
+    ;;
+  mermaid)
+    clone
+    (cd "$src" && npx -y pnpm@10 install --frozen-lockfile --config.engine-strict=false && MERMAID_BASE_PATH="${base%/}" MERMAID_RENDERER_URL=https://mermaid.ink MERMAID_KROKI_RENDERER_URL=https://kroki.io MERMAID_DOCS_URL=https://mermaid.js.org npx -y pnpm@10 run build)
+    cp -r "$src/docs/." "$out/"
+    cp "$src/LICENSE" "$out/LIZENZ.txt"
+    ;;
+  minipaint)
+    clone
+    cp -r "$src/index.html" "$src/dist" "$src/images" "$out/"
+    [ -d "$src/examples" ] && cp -r "$src/examples" "$out/"
+    find "$out/dist" -name '*.map' -delete
+    cp "$src/MIT-LICENSE.txt" "$out/LIZENZ.txt"
+    ;;
+  audiomass)
+    clone
+    cp -r "$src/src/." "$out/"
+    rm -f "$out"/audiomass-server.* "$out/audiomass.appcache"
+    cat "$src/LICENSE" "$src/THIRD_PARTY_NOTICES.md" > "$out/LIZENZ.txt"
+    ;;
+  serial)
+    clone
+    (cd "$src" && npm ci --no-audit --no-fund && npx vite build)
+    cp -r "$src/dist/." "$out/"
+    cp "$src/LICENSE" "$out/LIZENZ.txt"
+    ;;
+  esptool)
+    clone
+    cp -r "$src/." "$out/"
+    rm -rf "$out/.git" "$out/.github"
+    cp "$src/license.md" "$out/LIZENZ.txt"
+    ;;
+  hat-sh)
+    clone
+    # Next.js-Export in den Unterordner
+    sed -i "s#trailingSlash: true,#trailingSlash: true,\n  basePath: '${base%/}',#" "$src/next.config.js"
+    grep -q basePath "$src/next.config.js"
+    # Feste Pfade (Bilder, Links) und den Download über den Service Worker auf den Unterordner umstellen
+    grep -rlE "[\"'\`]/(assets/|about/|\"|')" "$src/src" "$src/pages" | xargs sed -i -E \
+      -e "s#([\"'\`])/assets/#\1${base}assets/#g" -e "s#href=\"/about/#href=\"${base}about/#g" -e "s#href=\"/\"#href=\"${base}\"#g"
+    sed -i 's#self.location.origin + "/file"#self.registration.scope + "file"#' "$src/service-worker/config.js"
+    grep -q 'registration.scope' "$src/service-worker/config.js"
+    (cd "$src" && npm ci --no-audit --no-fund --legacy-peer-deps && NODE_OPTIONS=--openssl-legacy-provider NEXT_TELEMETRY_DISABLED=1 npm run build)
+    cp -r "$src/out/." "$out/"
+    cp "$src/LICENSE" "$out/LIZENZ.txt"
+    ;;
+  numbat)
+    clone
+    rustup target add wasm32-unknown-unknown >/dev/null
+    (cd "$src/numbat-wasm" && RUSTFLAGS='--cfg getrandom_backend="wasm_js"' npx -y wasm-pack@0.13.1 build --target=web --out-dir=www/pkg)
+    cp -r "$src/numbat-wasm/www/." "$out/"
+    rm -f "$out/pkg/.gitignore"
+    cat "$src/LICENSE-MIT" > "$out/LIZENZ.txt"; printf '\n\n----- oder -----\n\n' >> "$out/LIZENZ.txt"; cat "$src/LICENSE-APACHE" >> "$out/LIZENZ.txt"
+    ;;
   *) echo "Kein Bauweg für $slug" >&2; exit 1 ;;
 esac
 
