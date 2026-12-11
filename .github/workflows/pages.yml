@@ -26,7 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [drawio, falstad, excalidraw, cyberchef, omnitools, bentopdf, it-tools, squoosh]
+        tool: [drawio, falstad, excalidraw, cyberchef, omnitools, bentopdf, it-tools, squoosh,
+               openscad, kicanvas, wavedrom, mermaid, minipaint, audiomass, serial, esptool, hat-sh, numbat]
     steps:
       - uses: actions/checkout@v4
       - id: key

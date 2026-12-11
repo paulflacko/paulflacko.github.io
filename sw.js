@@ -1,5 +1,5 @@
 // Einfacher Service Worker: Startseite offline verfügbar, sonst immer frisch aus dem Netz.
-const CACHE = 'apps-v3';
+const CACHE = 'apps-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
